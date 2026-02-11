@@ -22,8 +22,6 @@ def main():
         input_dir += os.path.sep
     print(f" Input Directory: {input_dir}")
 
-    functional_string = "RB3LYP" # adjust based on your level of theory
-    
     # Create the output file DataFrame (supports up to 30 energies -> 31 columns including the first label), add more as needed
     columns = ["Filename/PC"] + [f"E{i}" for i in range(1, 31)]
     final_df = pd.DataFrame(columns=columns)
@@ -46,13 +44,17 @@ def main():
             pc1_list = []
             pc2_list = []
 
-            # Extract energy positions
+            # Extract energy positions from either
+            #   - "Recovered energy=" lines
+            #   - "SCF Done" lines
             for i, line in enumerate(lines):
-                pattern = rf"E\({functional_string}\)\s*=\s*(-?\d+\.\d+)"
-                match = re.search(pattern, line)
-                if match:
-                    energy_value = float(match.group(1))
-                    energy_positions.append((i, energy_value))
+                recovered_match = re.search(r"Recovered\s+energy=\s*(-?\d+\.\d+)", line)
+                scf_done_match = re.search(r"SCF\s+Done:\s+E\([^)]*\)\s*=\s*(-?\d+\.\d+)", line)
+
+                if recovered_match:
+                    energy_positions.append((i, float(recovered_match.group(1))))
+                elif scf_done_match:
+                    energy_positions.append((i, float(scf_done_match.group(1))))
 
             # Find energies before "Stationary point found"
             energies_before_stationary = []
